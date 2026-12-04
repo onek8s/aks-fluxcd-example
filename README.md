@@ -23,7 +23,7 @@ apps/
     service.yaml
     httproute.yaml       # the app's names on the int-fi zone's Gateway
     poddisruptionbudget.yaml
-  boot-log/              # a stateful example: a log of its own starts, on a portable-disk volume
+  boot-log/              # a stateful example: a log of its own starts, on a portable-disk-int-fi volume
     persistentvolumeclaim.yaml
     deployment.yaml
     service.yaml
@@ -148,10 +148,11 @@ int-fi-example` on everything, since the configuration has no `targetNamespace` 
 
 ## Persistent volumes
 
-A volume is a `PersistentVolumeClaim` on the platform's **`portable-disk`** StorageClass - the only
-one the namespace may use. Its disk is created in the platform's shared resource group, not in the
-cluster's node resource group, so it outlives the cluster and can be moved to the next one. A claim
-naming another class, or none (which would take AKS's `default`), is refused by the platform's
+A volume is a `PersistentVolumeClaim` on the platform's **`portable-disk-<zone>`** StorageClass of the
+namespace's zone (`portable-disk-int-fi` here) - the only one the namespace may use. Its disk is created
+in the platform's shared resource group, not in the cluster's node resource group, so it outlives the
+cluster and can be moved to the next one, and it is encrypted with the zone's own key. A claim
+naming another class (another zone's too), or none (which would take AKS's `default`), is refused by the platform's
 `portable-storage-only` admission policy, as is a pod with an inline `csi` volume. See
 aks-fluxcd-platform's README, "Persistent volumes".
 
@@ -161,7 +162,7 @@ aks-fluxcd-platform's README, "Persistent volumes".
 it at `https://hello-<cluster>.int-fi.dev.onek8s.lol/boot-log/log.txt` on
 aks-dev-int-stateful.
 
-The stateless clusters - no disk CSI driver, no `portable-disk` StorageClass - do not run boot-log
+The stateless clusters - no disk CSI driver, no `portable-disk-<zone>` StorageClass - do not run boot-log
 (they sync `firewall-egress/`), so the steps below need another cluster with portable disks to move the
 disk to. They are kept for that: with a second stateful cluster, they move aks-dev-int-stateful's disk to
 it.
@@ -196,7 +197,7 @@ it.
        storage: 1Gi
      accessModes: [ReadWriteOnce]
      persistentVolumeReclaimPolicy: Retain
-     storageClassName: portable-disk
+     storageClassName: portable-disk-int-fi
      claimRef:
        namespace: int-fi-example
        name: boot-log
